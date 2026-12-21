@@ -1,7 +1,6 @@
-use axum::routing::get;
+use protocol_api::{app::app, state::AppState};
 use std::net::SocketAddr;
 use tokio::net::TcpListener;
-use crate::cofig
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -9,13 +8,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let listner = TcpListener::bind(address).await?;
 
+    let state = AppState::new().await?;
+    let router = app(state).await;
+
     println!("Server is Running on http://localhost:{}", address.port());
 
-    axum::serve(listner, get(health)).await?;
+    axum::serve(listner, router).await?;
 
     Ok(())
-}
-
-async fn health() -> &'static str {
-    "Hello Rustacien !!"
 }

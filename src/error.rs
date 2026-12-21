@@ -23,10 +23,6 @@ pub enum AppError {
     DatabaseError { message: String },
 }
 
-// impl AppError  {
-
-//      pub(crate) fn into_response(self)-> In
-// }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {

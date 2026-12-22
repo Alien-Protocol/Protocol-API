@@ -5,6 +5,7 @@ use crate::error::AppError;
 #[derive(Debug, Clone)]
 pub struct Config {
     pub database_url: String,
+    pub valkey_url: String,
     pub port: u16,
 }
 
@@ -34,7 +35,13 @@ impl Config {
             });
         }
 
-        Ok(Self { database_url, port })
+        let valkey_url = required_env("VALUEKEY_URL")?;
+
+        Ok(Self {
+            database_url,
+            valkey_url,
+            port,
+        })
     }
 }
 

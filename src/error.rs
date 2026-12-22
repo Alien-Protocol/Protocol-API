@@ -1,4 +1,5 @@
 use axum::{Json, http::StatusCode, response::IntoResponse, response::Response};
+use redis::RedisError;
 use serde_json::json;
 use thiserror::Error;
 
@@ -21,8 +22,10 @@ pub enum AppError {
 
     #[error("{message}")]
     DatabaseError { message: String },
-}
 
+    #[error("{message}")]
+    ValkeyError { message: String },
+}
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
@@ -31,7 +34,9 @@ impl IntoResponse for AppError {
 
             Self::Unauthorized { .. } => StatusCode::UNAUTHORIZED,
 
-            Self::DatabaseError { .. } | Self::Internal { .. } => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::DatabaseError { .. } | Self::Internal { .. } | Self::ValkeyError { .. } => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
 
             Self::Forbidden { .. } => StatusCode::FORBIDDEN,
 
@@ -51,6 +56,14 @@ impl IntoResponse for AppError {
 impl From<sqlx::Error> for AppError {
     fn from(err: sqlx::Error) -> Self {
         Self::DatabaseError {
+            message: err.to_string(),
+        }
+    }
+}
+
+impl From<redis::RedisError> for AppError {
+    fn from(err: RedisError) -> Self {
+        Self::ValkeyError {
             message: err.to_string(),
         }
     }

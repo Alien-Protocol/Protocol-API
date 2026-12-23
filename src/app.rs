@@ -1,4 +1,4 @@
-use crate::infra::valkey::health_valkey;
+use crate::router::router;
 use crate::state::AppState;
 use axum::{
     Json,
@@ -22,6 +22,6 @@ async fn root_handler() -> Json<RootResponce> {
 pub async fn app(state: AppState) -> Router {
     Router::new()
         .route("/", get(root_handler))
-        .route("/health", get(health_valkey))
+        .merge(router())
         .with_state(state)
 }

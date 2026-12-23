@@ -3,6 +3,8 @@ use redis::RedisError;
 use serde_json::json;
 use thiserror::Error;
 
+pub type Return<T> = Result<T, AppError>;
+
 #[derive(Debug, Error)]
 pub enum AppError {
     #[error("{message}")]
@@ -49,7 +51,7 @@ impl IntoResponse for AppError {
             return (status, Json(json!({"error" : "Internal Server error!!"}))).into_response();
         }
 
-        return (status, Json(json!( {"error" : message}))).into_response();
+        (status, Json(json!( {"error" : message}))).into_response()
     }
 }
 

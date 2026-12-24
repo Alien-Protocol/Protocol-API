@@ -22,6 +22,7 @@ pub async fn health(State(state): State<AppState>) -> Return<Json<Value>> {
 
     Ok(Json(json!({
         "status": "ok",
+        "description" : "Database and Cache service health !!",
         "valkey_latency": format!("{:.2} ms", mid),
         "database_latency": format!("{:.2} ms", finish - mid),
         "total_latency": format!("{:.2} ms", finish)

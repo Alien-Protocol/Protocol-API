@@ -48,6 +48,7 @@ impl IntoResponse for AppError {
         let message = self.to_string();
 
         if status.is_server_error() {
+            tracing::error!("Internal Server Error {}", status);
             return (status, Json(json!({"error" : "Internal Server error!!"}))).into_response();
         }
 

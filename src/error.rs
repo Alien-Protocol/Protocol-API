@@ -1,7 +1,9 @@
 use axum::{Json, http::StatusCode, response::IntoResponse, response::Response};
 use redis::RedisError;
 use serde_json::json;
+use sqlx::Error;
 use thiserror::Error;
+use soroban_client::error::Error as SoroError;
 
 pub type Return<T> = Result<T, AppError>;
 
@@ -27,6 +29,9 @@ pub enum AppError {
 
     #[error("{message}")]
     ValkeyError { message: String },
+
+    #[error("{message}")]
+    StellarError { message : String}
 }
 
 impl IntoResponse for AppError {
@@ -36,7 +41,7 @@ impl IntoResponse for AppError {
 
             Self::Unauthorized { .. } => StatusCode::UNAUTHORIZED,
 
-            Self::DatabaseError { .. } | Self::Internal { .. } | Self::ValkeyError { .. } => {
+            Self::DatabaseError { .. } | Self::Internal { .. } | Self::ValkeyError { .. } | Self::StellarError { .. } => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
 
@@ -56,10 +61,20 @@ impl IntoResponse for AppError {
     }
 }
 
-impl From<sqlx::Error> for AppError {
-    fn from(err: sqlx::Error) -> Self {
-        Self::DatabaseError {
-            message: err.to_string(),
+impl From<Error> for AppError {
+    fn from(err: Error) -> Self {
+        match err {
+            Error::ColumnNotFound(msg) => Self::DatabaseError { message: msg },
+            Error::RowNotFound => Self::NotFound {
+                message: "Row not found in Table".to_owned(),
+            },
+            Error::ColumnIndexOutOfBounds { index, len } => Self::BadRequest {
+                message: format!("Column Index out of bounds {} {}", index, len),
+            },
+
+            _ => Self::DatabaseError {
+                message: "SomeThing want wrong !".to_owned(),
+            },
         }
     }
 }
@@ -69,5 +84,61 @@ impl From<redis::RedisError> for AppError {
         Self::ValkeyError {
             message: err.to_string(),
         }
+    }
+}
+
+impl From<SoroError> for AppError {
+    fn from(err: SoroError) -> Self {
+
+        Self::StellarError { message: err.to_string() }       
+        
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AppError;
+
+    #[test]
+    fn converts_column_not_found() {
+        let err = AppError::from(sqlx::Error::ColumnNotFound("email".to_owned()));
+
+        assert!(matches!(
+            err,
+            AppError::DatabaseError { message } if message == "email"
+        ));
+    }
+
+    #[test]
+    fn converts_row_not_found() {
+        let err = AppError::from(sqlx::Error::RowNotFound);
+
+        assert!(matches!(
+            err,
+            AppError::NotFound { message }
+                if message == "Row not found in Table"
+        ));
+    }
+
+    #[test]
+    fn converts_column_index_out_of_bounds() {
+        let err = AppError::from(sqlx::Error::ColumnIndexOutOfBounds { index: 5, len: 3 });
+
+        assert!(matches!(
+            err,
+            AppError::BadRequest { message }
+                if message == "Column Index out of bounds 5 3"
+        ));
+    }
+
+    #[test]
+    fn converts_other_database_errors() {
+        let err = AppError::from(sqlx::Error::PoolClosed);
+
+        assert!(matches!(
+            err,
+            AppError::DatabaseError { message }
+                if message == "SomeThing want wrong !"
+        ));
     }
 }

@@ -6,7 +6,10 @@ use axum::{
 };
 use reqwest::{Method, header};
 use serde::Serialize;
-use tower_http::{cors::CorsLayer, trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer}};
+use tower_http::{
+    cors::CorsLayer,
+    trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer},
+};
 use tracing::Level;
 
 #[derive(Debug, Clone, Serialize)]
@@ -35,8 +38,9 @@ pub async fn app(state: AppState) -> Router {
         ])
         .allow_origin(["http://localhost:3000".parse().unwrap()]);
 
-    let trace = TraceLayer::new_for_http().make_span_with(DefaultMakeSpan::new().include_headers(true)).on_response(DefaultOnResponse::new().level(Level::INFO));
-
+    let trace = TraceLayer::new_for_http()
+        .make_span_with(DefaultMakeSpan::new().include_headers(true))
+        .on_response(DefaultOnResponse::new().level(Level::INFO));
 
     Router::new()
         .route("/", get(root_handler))

@@ -39,7 +39,7 @@ pub async fn app(state: AppState) -> Router {
         .allow_origin(["http://localhost:3000".parse().unwrap()]);
 
     let trace = TraceLayer::new_for_http()
-        .make_span_with(DefaultMakeSpan::new().include_headers(true))
+        .make_span_with(DefaultMakeSpan::new())
         .on_response(DefaultOnResponse::new().level(Level::INFO));
 
     Router::new()

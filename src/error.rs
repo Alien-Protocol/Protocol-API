@@ -1,9 +1,9 @@
 use axum::{Json, http::StatusCode, response::IntoResponse, response::Response};
 use redis::RedisError;
 use serde_json::json;
+use soroban_client::error::Error as SoroError;
 use sqlx::Error;
 use thiserror::Error;
-use soroban_client::error::Error as SoroError;
 
 pub type Return<T> = Result<T, AppError>;
 
@@ -31,7 +31,7 @@ pub enum AppError {
     ValkeyError { message: String },
 
     #[error("{message}")]
-    StellarError { message : String}
+    StellarError { message: String },
 }
 
 impl IntoResponse for AppError {
@@ -41,9 +41,10 @@ impl IntoResponse for AppError {
 
             Self::Unauthorized { .. } => StatusCode::UNAUTHORIZED,
 
-            Self::DatabaseError { .. } | Self::Internal { .. } | Self::ValkeyError { .. } | Self::StellarError { .. } => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            Self::DatabaseError { .. }
+            | Self::Internal { .. }
+            | Self::ValkeyError { .. }
+            | Self::StellarError { .. } => StatusCode::INTERNAL_SERVER_ERROR,
 
             Self::Forbidden { .. } => StatusCode::FORBIDDEN,
 
@@ -53,7 +54,7 @@ impl IntoResponse for AppError {
         let message = self.to_string();
 
         if status.is_server_error() {
-            tracing::error!("Internal Server Error {}", status);
+            tracing::error!(%status, error = ?self, "Request failed");
             return (status, Json(json!({"error" : "Internal Server error!!"}))).into_response();
         }
 
@@ -89,9 +90,9 @@ impl From<redis::RedisError> for AppError {
 
 impl From<SoroError> for AppError {
     fn from(err: SoroError) -> Self {
-
-        Self::StellarError { message: err.to_string() }       
-        
+        Self::StellarError {
+            message: err.to_string(),
+        }
     }
 }
 

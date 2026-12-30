@@ -1,4 +1,4 @@
-use crate::handler::health::health;
+use crate::modules::shared::health::health;
 use crate::state::AppState;
 use axum::{Router, routing::get};
 
